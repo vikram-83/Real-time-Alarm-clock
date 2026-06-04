@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi Alarm Manager</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#111827;
+    color:white;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:700px;
+    background:#1f2937;
+    padding:25px;
+    border-radius:15px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.clock{
+    text-align:center;
+    font-size:40px;
+    font-weight:bold;
+    margin-bottom:25px;
+}
+
+.input-box{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.add-btn{
+    background:#10b981;
+    color:white;
+}
+
+.stop-btn{
+    background:#ef4444;
+    color:white;
+    margin-top:15px;
+    width:100%;
+}
+
+.alarm-list{
+    margin-top:20px;
+}
+
+.alarm{
+    background:#374151;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.delete-btn{
+    background:#dc2626;
+    color:white;
+}
+
+.info{
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+}
+
+small{
+    color:#d1d5db;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>⏰ Multi Alarm Manager</h1>
+
+    <div class="clock" id="clock">00:00:00</div>
+
+    <div class="input-box">
+        <input
+            type="number"
+            id="minutes"
+            placeholder="Enter minutes from now"
+            min="1"
+        >
+        <button class="add-btn" onclick="addAlarm()">
+            Add Alarm
+        </button>
+    </div>
+
+    <div class="alarm-list" id="alarmList"></div>
+
+    <button class="stop-btn" onclick="stopAlarm()">
+        Stop Alarm
+    </button>
+
+</div>
+
+<audio id="alarmAudio" loop>
+    <source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+const clock = document.getElementById("clock");
+const alarmList = document.getElementById("alarmList");
+const audio = document.getElementById("alarmAudio");
+
+let alarms =
+JSON.parse(localStorage.getItem("alarms")) || [];
+
+function updateClock(){
+
+    const now = new Date();
+
+    clock.innerText =
+    now.toLocaleTimeString();
+
+}
+
+setInterval(updateClock,1000);
+updateClock();
+
+function saveAlarms(){
+    localStorage.setItem(
+        "alarms",
+        JSON.stringify(alarms)
+    );
+}
+
+function addAlarm(){
+
+    const minutes =
+    parseInt(
+        document.getElementById("minutes").value
+    );
+
+    if(!minutes || minutes <= 0){
+        alert("Enter valid minutes");
+        return;
+    }
+
+    const alarmTime =
+    Date.now() + (minutes * 60 * 1000);
+
+    alarms.push({
+        id: Date.now(),
+        time: alarmTime
+    });
+
+    saveAlarms();
+    renderAlarms();
+
+    document.getElementById("minutes").value="";
+}
+
+function deleteAlarm(id){
+
+    alarms =
+    alarms.filter(
+        alarm => alarm.id !== id
+    );
+
+    saveAlarms();
+    renderAlarms();
+}
+
+function stopAlarm(){
+
+    audio.pause();
+    audio.currentTime = 0;
+}
+
+function renderAlarms(){
+
+    alarmList.innerHTML="";
+
+    alarms.forEach(alarm=>{
+
+        const div =
+        document.createElement("div");
+
+        div.className="alarm";
+
+        div.innerHTML=`
+            <div class="info">
+                <strong>
+                    Alarm at
+                    ${new Date(alarm.time).toLocaleTimeString()}
+                </strong>
+
+                <small id="count-${alarm.id}">
+                    Calculating...
+                </small>
+            </div>
+
+            <button
+                class="delete-btn"
+                onclick="deleteAlarm(${alarm.id})"
+            >
+                Delete
+            </button>
+        `;
+
+        alarmList.appendChild(div);
+    });
+}
+
+function updateCountdowns(){
+
+    const now = Date.now();
+
+    alarms.forEach(alarm=>{
+
+        const diff =
+        alarm.time - now;
+
+        const el =
+        document.getElementById(
+            `count-${alarm.id}`
+        );
+
+        if(el){
+
+            if(diff > 0){
+
+                const hrs =
+                Math.floor(diff/3600000);
+
+                const mins =
+                Math.floor(
+                    (diff%3600000)/60000
+                );
+
+                const secs =
+                Math.floor(
+                    (diff%60000)/1000
+                );
+
+                el.innerText =
+                `Remaining: ${hrs}h ${mins}m ${secs}s`;
+
+            }
+
+        }
+
+        if(now >= alarm.time){
+
+            audio.play();
+
+            alert("⏰ Alarm Ringing!");
+
+            alarms =
+            alarms.filter(
+                a => a.id !== alarm.id
+            );
+
+            saveAlarms();
+            renderAlarms();
+        }
+
+    });
+
+}
+
+setInterval(updateCountdowns,1000);
+
+renderAlarms();
+
+</script>
+
+</body>
+</html>
